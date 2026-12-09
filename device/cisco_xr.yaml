@@ -101,7 +101,7 @@ show route ipv6 <prefix>"
 
   show_running:
     syntax: "show running-config"
-    description: "Running config (long output supported; '| include' pipes work)"
+    description: "Running config (long output supported; single-pattern '| include <word>' pipes work — alternation regex like '| include Gig|Loop' is rejected with Invalid input)"
 
   ping:
     syntax: "ping ipv4 <dst>
@@ -114,6 +114,8 @@ notes:
   - "Both device tools SHARE one XR CLI session: device_config_send stops in config mode after commit — always end command batches with 'end' or subsequent show commands fail"
   - "Pagination on long outputs is handled by the server tooling — no need to keep output under one page"
   - "First boot hostname is 'ios'; rename under 'hostname <name>' + commit"
+  - "Device tools resolve devices by the GNS3 topology node name (e.g. 'XRdControlPlane-1') — the in-device hostname set via 'hostname <name>' is NOT a valid device_name and fails with 'Failed to get device info from topology'"
+  - "A device-rejected command is passed through verbatim: the tool entry still reports status success — check the output text for '% Invalid input'; the session recovers and following commands are unaffected"
   - "MCP tool schema cached mid-session after a server update causes -32602 Invalid request parameters on every call — reconnecting the MCP client fixes it"
 
 # Troubleshooting Guide
@@ -140,6 +142,11 @@ troubleshooting:
   config_lost_after_server_update:
     - "Plain gns3server restarts keep committed config (/xr-storage); server UPDATES that rebuild the container lose it"
     - "After any update, verify interfaces/routes and re-push if needed"
+
+  pipe_alternation_rejected:
+    - "Error: '% Invalid input detected at '^' marker' on '| include Gig|Loop'"
+    - "Cause: XR pipes do not support alternation regex (a|b)"
+    - "Fix: one pattern per pipe ('| include GigabitEthernet'); drop the | alternation"
 
 # Command aliases (for LLM understanding)
 command_aliases:
